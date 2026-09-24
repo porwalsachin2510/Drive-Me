@@ -64,6 +64,25 @@ const invitationBranding = (ownerRole) => {
     };
 };
 
+// Resolve the driver's *User account* id from a contract driver-model id.
+// The operational Trip stores the User id in `driverId` (the driver lifecycle —
+// start / share-location / complete — authenticates against the logged-in User),
+// so a managed trip is only actionable by its driver when we store the User id.
+// Returns null when the driver has no linked login; the caller then falls back
+// to the driver-model id for display.
+const resolveDriverUserId = async (driverModelId, driverModel) => {
+    if (!driverModelId) return null;
+    try {
+        const query = { driverId: driverModelId };
+        if (driverModel) query.driverModel = driverModel;
+        const user = await User.findOne(query).select("_id");
+        return user?._id || null;
+    } catch (e) {
+        console.error("[v0] resolveDriverUserId error:", e.message);
+        return null;
+    }
+};
+
 // Helper function to calculate pass dates based on duration type
 const calculatePassDates = (passDuration) => {
     // Use custom start date if provided, otherwise use today
@@ -75,6 +94,16 @@ const calculatePassDates = (passDuration) => {
         return {
             startDate: startDate,
             endDate: new Date(passDuration.customEndDate)
+        };
+    }
+
+    // Honor an explicit end date when the caller provides a concrete window
+    // (e.g. route assignment passes startDate + endDate). Without this the
+    // switch below would ignore the chosen end and silently default to +1 month.
+    if (passDuration?.endDate) {
+        return {
+            startDate: startDate,
+            endDate: new Date(passDuration.endDate)
         };
     }
 
@@ -141,11 +170,21 @@ const generateTripsForEmployee = async (employee, companyId, passDuration = null
             return { generated: 0, message: "Route not found", monthlyPass: null, bookings: [] };
         }
 
-        // Get contract for this route
-        const contract = await Contract.findOne({
-            corporateId: companyId,
-            status: "ACTIVE"
-        });
+        // Get the contract that owns this route. The route stores the real link
+        // (route.contractId); fall back to the owner's active contract.
+        // NOTE: the Contract schema keys the owner as `corporateOwnerId` (NOT
+        // `corporateId`), so the previous `{ corporateId }` lookup ALWAYS returned
+        // null — which is why passes were never bounded by the contract term.
+        let contract = null;
+        if (route.contractId) {
+            contract = await Contract.findById(route.contractId);
+        }
+        if (!contract) {
+            contract = await Contract.findOne({
+                corporateOwnerId: companyId,
+                status: "ACTIVE"
+            });
+        }
 
         // Currency must follow the corporate's country (identity-locked), never
         // a hard-coded value. Prefer the contract/route currency; fall back to
@@ -158,7 +197,80 @@ const generateTripsForEmployee = async (employee, companyId, passDuration = null
         }
 
         // Calculate pass dates based on duration
-        const { startDate, endDate } = calculatePassDates(passDuration);
+        let { startDate, endDate } = calculatePassDates(passDuration);
+
+        // -----------------------------------------------------------------
+        // CONTRACT BOUNDING (real-world rule): a passenger's pass and its
+        // generated trips can NEVER extend beyond the signed contract term.
+        // If the school/corporate signed a 3-month contract, its students get
+        // at most a 3-month pass — not 5. Clip the requested window to the
+        // contract's rental period on both ends.
+        // -----------------------------------------------------------------
+        if (contract?.rentalPeriod?.endDate) {
+            const contractStart = new Date(contract.rentalPeriod.startDate);
+            contractStart.setHours(0, 0, 0, 0);
+            const contractEnd = new Date(contract.rentalPeriod.endDate);
+            contractEnd.setHours(0, 0, 0, 0);
+
+            if (startDate < contractStart) startDate = contractStart;
+            if (endDate > contractEnd) {
+                console.log(`[v0] Clipping pass end ${endDate.toDateString()} to contract end ${contractEnd.toDateString()}`);
+                endDate = contractEnd;
+            }
+
+            if (startDate > endDate) {
+                console.log(`[v0] Contract term ends ${contractEnd.toDateString()} — no room left for a pass, skipping trip generation`);
+                return {
+                    generated: 0,
+                    message: "Requested pass window falls outside the contract term",
+                    monthlyPass: null,
+                    booking: null,
+                    bookingsCount: 0
+                };
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // Resolve the ONE operating vehicle + driver for this route.
+        // A route belongs to a specific vehicle unit in the contract fleet
+        // (contract.vehicles[].assignedVehicles[].routeDetails contains this
+        // route). When several identical units share the same route, we pick the
+        // unit that actually references THIS route so the trip runs on that unit's
+        // vehicle AND that unit's own driver — i.e. the driver of that specific
+        // vehicle is the one who starts and completes the trip. This removes the
+        // old ambiguity where the vehicle came from the route but the driver came
+        // from the schedule (they could point at different units).
+        // -----------------------------------------------------------------
+        let operatingVehicleId = route.vehicleId?._id || route.vehicleId || routeSchedule.assignedVehicle || null;
+        let operatingDriverId = null; // Trip.driverId stores the driver's User account
+
+        if (contract?.vehicles?.length) {
+            let activeUnit = null;
+            let anyUnit = null;
+            for (const group of contract.vehicles) {
+                for (const av of group.assignedVehicles || []) {
+                    const ownsRoute = (av.routeDetails || []).some(
+                        (rid) => rid?.toString() === route._id.toString()
+                    );
+                    if (!ownsRoute) continue;
+                    if (!anyUnit) anyUnit = av;
+                    if (av.status === "ACTIVE" && !activeUnit) activeUnit = av;
+                }
+            }
+            const unit = activeUnit || anyUnit;
+            if (unit) {
+                if (unit.vehicleId) operatingVehicleId = unit.vehicleId;
+                if (unit.driverId) {
+                    operatingDriverId =
+                        (await resolveDriverUserId(unit.driverId, unit.driverModel)) || unit.driverId;
+                }
+            }
+        }
+
+        // Final fallback: the route/schedule-level driver (already a User ref).
+        if (!operatingDriverId) {
+            operatingDriverId = routeSchedule.assignedDriver || route.assignedDriver || null;
+        }
 
         // CHECK FOR EXISTING ACTIVE MONTHLY PASS - Prevent duplicates
         const existingPass = await MonthlyPass.findOne({
@@ -295,17 +407,16 @@ const generateTripsForEmployee = async (employee, companyId, passDuration = null
                         employee.transportDetails?.outboundPickupStop ||
                         tripTime.returnStopPoints?.[0]?.location;
 
-                    // Get driver ID from schedule or route
-                    const tripDriverId = routeSchedule.assignedDriver ||
-                        route.driverId ||
-                        routeSchedule.driverId ||
-                        null;
+                    // Operating driver resolved once above from the specific
+                    // contract vehicle unit that owns this route (its own driver).
+                    const tripDriverId = operatingDriverId;
 
                     // Create outbound trip (home -> office)
                     const outboundTripData = {
                         corporateId: companyId,
+                        contractId: contract?._id,
                         routeId: route._id,
-                        vehicleId: route.vehicleId?._id || routeSchedule.assignedVehicle,
+                        vehicleId: operatingVehicleId,
                         driverId: tripDriverId,
                         tripDate: tripDate,
                         startTime: tripTime.departureTime,
@@ -366,11 +477,12 @@ const generateTripsForEmployee = async (employee, companyId, passDuration = null
                         });
 
                         if (!existingReturnTrip) {
-                            const returnTripData = {
-                                corporateId: companyId,
-                                routeId: route._id,
-                                vehicleId: route.vehicleId?._id || routeSchedule.assignedVehicle,
-                                driverId: tripDriverId, // Use the same driver as outbound trip
+                        const returnTripData = {
+                            corporateId: companyId,
+                            contractId: contract?._id,
+                            routeId: route._id,
+                            vehicleId: operatingVehicleId,
+                            driverId: tripDriverId, // Use the same driver as outbound trip
                                 tripDate: tripDate,
                                 startTime: returnDepartureTime,
                                 endTime: returnArrivalTime || null,
@@ -424,7 +536,7 @@ const generateTripsForEmployee = async (employee, companyId, passDuration = null
             corporateOwnerId: companyId,
             routeId: route._id,
             contractId: contract?._id,
-            driverId: routeSchedule.assignedDriver || null,
+            driverId: operatingDriverId || null,
             bookingType: isRoundTripBooking ? "ROUND_TRIP" : "ONE_WAY",
             linkedSchedule: routeSchedule._id,
             pickupLocation: outboundPickup,

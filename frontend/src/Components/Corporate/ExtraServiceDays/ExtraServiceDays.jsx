@@ -8,6 +8,8 @@ import {
   cancelExtraServiceRequest,
   listAssignableFleet,
   assignExtraServiceResources,
+  getExtraServiceRoster,
+  updateExtraServiceTripPassengers,
   payExtraServiceRequest,
   confirmExtraServiceRequestPayment,
 } from "../../../services/extraServiceRequestAPI";
@@ -63,6 +65,43 @@ const fmtMoney = (amount, currency) =>
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
+// The leg a student can ride on an extra service day. A student going on the
+// picnic might only need the bus one way (e.g. a parent drops them at Burj
+// Khalifa and they ride back to school), so each student is assigned exactly
+// the leg they travel.
+const JOURNEY_OPTIONS = [
+  {
+    value: "ROUND_TRIP",
+    label: "Round trip",
+    hint: "Goes and comes back",
+  },
+  {
+    value: "OUTBOUND",
+    label: "One way — going",
+    hint: "Only travels to the destination",
+  },
+  {
+    value: "RETURN",
+    label: "One way — return",
+    hint: "Only travels back to school",
+  },
+];
+
+const JOURNEY_LABEL = {
+  ROUND_TRIP: "Round trip",
+  OUTBOUND: "One way · going",
+  RETURN: "One way · return",
+};
+
+// Human-readable route for a leg, oriented from the event's endpoints.
+const journeyRoute = (journeyType, origin, destination) => {
+  const o = origin || "School";
+  const d = destination || "Destination";
+  if (journeyType === "RETURN") return `${d} → ${o}`;
+  if (journeyType === "OUTBOUND") return `${o} → ${d}`;
+  return `${o} ⇄ ${d}`;
+};
+
 const EMPTY_FORM = {
   purpose: "",
   serviceDates: [todayStr()],
@@ -108,6 +147,18 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
   const [fleet, setFleet] = useState([]);
   const [fleetLoading, setFleetLoading] = useState(false);
   const [assignRows, setAssignRows] = useState([]); // [{ serviceDate, vehicleId, driverId }]
+
+  // Roster modal — add/remove the specific students who travel on each assigned
+  // unit + date for this extra-service request. Partner manages; customer reads.
+  const [rosterFor, setRosterFor] = useState(null);
+  const [roster, setRoster] = useState(null);
+  const [rosterLoading, setRosterLoading] = useState(false);
+  const [rosterBusyKey, setRosterBusyKey] = useState(null); // `${tripId}:${employeeId}`
+  // Per-student leg selection before adding: `${tripId}:${employeeId}` -> journeyType.
+  const [journeyDrafts, setJourneyDrafts] = useState({});
+
+  const setJourneyDraft = (key, journeyType) =>
+    setJourneyDrafts((d) => ({ ...d, [key]: journeyType }));
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -293,22 +344,35 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
   /* ------------------------------- assign -------------------------------- */
   const openAssign = async (request) => {
     setAssignFor(request);
-    // Prefill one row per service date, reusing any existing assignment.
-    const rows = (request.serviceDates || []).map((d) => {
-      const existing = (request.assignments || []).find(
-        (a) => new Date(a.serviceDate).toDateString() === new Date(d).toDateString(),
-      );
-      return {
-        serviceDate: d,
-        vehicleId: existing?.vehicleId || "",
-        driverId: existing?.driverId || "",
-      };
-    });
-    setAssignRows(rows);
+    setAssignRows([]);
     try {
       setFleetLoading(true);
       const res = await listAssignableFleet(contractId);
-      if (res.data.success) setFleet(res.data.data || []);
+      const fleetData = res.data.success ? res.data.data || [] : [];
+      setFleet(fleetData);
+      // Prefill one row per service date. Each fleet entry is a distinct unit
+      // (vehicle + its committed driver) keyed by unitId, so we match an
+      // existing assignment back to its unit by vehicle + driver.
+      const rows = (request.serviceDates || []).map((d) => {
+        const existing = (request.assignments || []).find(
+          (a) =>
+            new Date(a.serviceDate).toDateString() ===
+            new Date(d).toDateString(),
+        );
+        let unitId = "";
+        if (existing) {
+          const unit = fleetData.find(
+            (f) =>
+              String(f.vehicleId) === String(existing.vehicleId) &&
+              (existing.driverId
+                ? String(f.driverId) === String(existing.driverId)
+                : true),
+          );
+          unitId = unit?.unitId || "";
+        }
+        return { serviceDate: d, unitId };
+      });
+      setAssignRows(rows);
     } catch (err) {
       showToast(
         err.response?.data?.message || "Failed to load your fleet",
@@ -319,23 +383,20 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
     }
   };
 
-  const updateAssignRow = (idx, key, value) => {
+  const updateAssignRow = (idx, unitId) => {
     setAssignRows((rows) => {
       const next = [...rows];
-      next[idx] = { ...next[idx], [key]: value };
-      // When a vehicle is picked, default the driver to that vehicle's driver.
-      if (key === "vehicleId") {
-        const v = fleet.find((f) => f.vehicleId === value);
-        next[idx].driverId = v?.driverId || "";
-      }
+      next[idx] = { ...next[idx], unitId };
       return next;
     });
   };
 
   const submitAssign = async () => {
-    const assignments = assignRows.filter((r) => r.vehicleId);
+    const assignments = assignRows
+      .filter((r) => r.unitId)
+      .map((r) => ({ serviceDate: r.serviceDate, unitId: r.unitId }));
     if (assignments.length === 0)
-      return showToast("Pick a vehicle for at least one date", "error");
+      return showToast("Pick a vehicle & driver for at least one date", "error");
 
     try {
       setBusyId(assignFor._id);
@@ -354,6 +415,74 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
       );
     } finally {
       setBusyId(null);
+    }
+  };
+
+  /* ------------------------------- roster -------------------------------- */
+  // Open the roster panel for an assigned request and load its per-date trips
+  // (exact vehicle + driver) plus the company's assignable students.
+  const loadRoster = useCallback(async (requestId) => {
+    const res = await getExtraServiceRoster(requestId);
+    if (res.data.success) setRoster(res.data.data);
+    return res.data.data;
+  }, []);
+
+  const openRoster = async (request) => {
+    setRosterFor(request);
+    setRoster(null);
+    try {
+      setRosterLoading(true);
+      await loadRoster(request._id);
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || "Failed to load the roster",
+        "error",
+      );
+    } finally {
+      setRosterLoading(false);
+    }
+  };
+
+  // Add or remove a single student on a specific extra-day trip. Each change is
+  // persisted immediately so the student's trip (and the driver manifest) update
+  // right away, and the added/removed student is notified + emailed by the API.
+  const toggleStudent = async (
+    tripId,
+    employeeId,
+    action,
+    journeyType = "ROUND_TRIP",
+  ) => {
+    if (!rosterFor || !tripId) return;
+    const key = `${tripId}:${employeeId}`;
+    try {
+      setRosterBusyKey(key);
+      // Each added student rides a specific leg (going only / return only /
+      // round trip); the backend orients their pickup & drop-off accordingly.
+      const payload =
+        action === "add"
+          ? { add: [{ employeeId, journeyType }] }
+          : { remove: [employeeId] };
+      const res = await updateExtraServiceTripPassengers(
+        rosterFor._id,
+        tripId,
+        payload,
+      );
+      if (res.data.success) {
+        // Refresh the roster so seat counts + rosters reflect the change.
+        await loadRoster(rosterFor._id);
+        showToast(
+          action === "add" ? "Student added to the trip" : "Student removed",
+        );
+        // Keep the request list's assignment/fulfilment badges in sync.
+        load({ silent: true });
+      }
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || "Failed to update the roster",
+        "error",
+      );
+    } finally {
+      setRosterBusyKey(null);
     }
   };
 
@@ -697,6 +826,19 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
                             : "Assign vehicle & driver"}
                         </button>
                       )}
+                      {r.status === "APPROVED" &&
+                        r.assignments &&
+                        r.assignments.length > 0 && (
+                          <button
+                            className="esd-btn sm"
+                            disabled={busyId === r._id}
+                            onClick={() => openRoster(r)}
+                          >
+                            {viewerSide === "PARTNER"
+                              ? "Manage students"
+                              : "View students"}
+                          </button>
+                        )}
                       {viewerSide === "PARTNER" &&
                         r.status === "APPROVED" &&
                         r.billingMode === "SEPARATE" &&
@@ -730,15 +872,22 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
                               : `Pay ${fmtMoney(r.charge, r.currency)}`}
                           </button>
                         )}
-                      {viewerSide === "CUSTOMER" && r.status === "PENDING" && (
-                        <button
-                          className="esd-btn danger sm"
-                          disabled={busyId === r._id}
-                          onClick={() => cancel(r)}
-                        >
-                          Cancel request
-                        </button>
-                      )}
+                      {viewerSide === "CUSTOMER" &&
+                        (r.status === "PENDING" ||
+                          (r.status === "APPROVED" &&
+                            r.paymentStatus !== "PAID" &&
+                            r.paymentStatus !== "PROCESSING" &&
+                            !["IN_PROGRESS", "COMPLETED"].includes(
+                              r.fulfillmentStatus,
+                            ))) && (
+                          <button
+                            className="esd-btn danger sm"
+                            disabled={busyId === r._id}
+                            onClick={() => cancel(r)}
+                          >
+                            Cancel request
+                          </button>
+                        )}
                     </div>
                   </div>
                 )}
@@ -1082,61 +1231,32 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
                   the Vehicles &amp; Routes tab first.
                 </p>
               ) : (
-                assignRows.map((row, idx) => {
-                  const selectedVehicle = fleet.find(
-                    (f) => f.vehicleId === row.vehicleId,
-                  );
-                  return (
-                    <div key={idx} className="esd-assign-row">
-                      <span className="esd-date-pill">
-                        {fmtDate(row.serviceDate)}
-                      </span>
-                      <label className="esd-field">
-                        <span className="esd-field-label">Vehicle</span>
-                        <select
-                          value={row.vehicleId}
-                          onChange={(e) =>
-                            updateAssignRow(idx, "vehicleId", e.target.value)
-                          }
-                        >
-                          <option value="">— Select vehicle —</option>
-                          {fleet.map((f) => (
-                            <option key={f.vehicleId} value={f.vehicleId}>
-                              {f.vehicleLabel}
-                              {f.seatingCapacity
-                                ? ` · ${f.seatingCapacity} seats`
-                                : ""}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="esd-field">
-                        <span className="esd-field-label">Driver</span>
-                        <select
-                          value={row.driverId || ""}
-                          disabled={!row.vehicleId}
-                          onChange={(e) =>
-                            updateAssignRow(idx, "driverId", e.target.value)
-                          }
-                        >
-                          <option value="">
-                            {selectedVehicle?.driverName
-                              ? `${selectedVehicle.driverName} (default)`
-                              : "— Assign later —"}
+                assignRows.map((row, idx) => (
+                  <div key={idx} className="esd-assign-row">
+                    <span className="esd-date-pill">
+                      {fmtDate(row.serviceDate)}
+                    </span>
+                    <label className="esd-field">
+                      <span className="esd-field-label">Vehicle &amp; driver</span>
+                      <select
+                        value={row.unitId}
+                        onChange={(e) => updateAssignRow(idx, e.target.value)}
+                      >
+                        <option value="">— Select vehicle &amp; driver —</option>
+                        {fleet.map((f) => (
+                          <option key={f.unitId} value={f.unitId}>
+                            {f.vehicleLabel}
+                            {f.driverName ? ` — ${f.driverName}` : ""}
+                            {f.driverPhone ? ` · ${f.driverPhone}` : ""}
+                            {f.seatingCapacity
+                              ? ` · ${f.seatingCapacity} seats`
+                              : ""}
                           </option>
-                          {fleet
-                            .filter((f) => f.driverId)
-                            .map((f) => (
-                              <option key={f.driverId} value={f.driverId}>
-                                {f.driverName || "Driver"}
-                                {f.driverPhone ? ` · ${f.driverPhone}` : ""}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                    </div>
-                  );
-                })
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                ))
               )}
             </div>
             <div className="esd-modal-foot">
@@ -1152,6 +1272,233 @@ export default function ExtraServiceDays({ contractId, mode = "corporate" }) {
                 disabled={busyId === assignFor._id || fleet.length === 0}
               >
                 {busyId === assignFor._id ? "Assigning…" : "Confirm assignment"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------------------- roster modal --------------------------- */}
+      {rosterFor && (
+        <div className="esd-modal-overlay" onClick={() => setRosterFor(null)}>
+          <div
+            className="esd-modal esd-modal-wide"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="esd-modal-head">
+              <h3>Students for “{rosterFor.purpose}”</h3>
+              <button
+                className="esd-modal-close"
+                onClick={() => setRosterFor(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="esd-modal-body">
+              <p className="esd-modal-intro">
+                {roster?.canManage
+                  ? "Add the specific students who travel on each assigned vehicle for this extra day, and choose how each one travels — round trip (goes and comes back), one way going only, or one way return only. Each student's trip then shows this exact vehicle, driver and their leg, the driver sees who to pick up and where, and every student can track the ride live on the service date."
+                  : "The students your partner has assigned to travel on each vehicle for this extra day, and how each one travels."}
+              </p>
+
+              {rosterLoading || !roster ? (
+                <p className="esd-block-text">Loading roster…</p>
+              ) : roster.dateGroups.length === 0 ? (
+                <p className="esd-block-text">
+                  No vehicle is assigned yet. Assign a vehicle &amp; driver first,
+                  then add students here.
+                </p>
+              ) : (
+                roster.dateGroups.map((g) => {
+                  const onTripIds = new Set(
+                    (g.passengers || []).map((p) => p.employeeId),
+                  );
+                  const available = (roster.assignableStudents || []).filter(
+                    (s) => !onTripIds.has(s.employeeId),
+                  );
+                  const seatsFull = (g.availableSeats ?? 0) <= 0;
+                  // Event endpoints, used to label each student's leg direction.
+                  const origin = rosterFor.pickupLocation || "School";
+                  const destination =
+                    rosterFor.dropoffLocation || rosterFor.purpose || "Destination";
+                  return (
+                    <div key={g.tripId || g.serviceDate} className="esd-roster-group">
+                      <div className="esd-roster-head">
+                        <span className="esd-date-pill">
+                          {fmtDate(g.serviceDate)}
+                        </span>
+                        <span className="esd-roster-veh">{g.vehicleLabel}</span>
+                        {g.driverName && (
+                          <span className="esd-roster-drv">
+                            {g.driverName}
+                            {g.driverPhone ? ` · ${g.driverPhone}` : ""}
+                          </span>
+                        )}
+                        <span className="esd-roster-seats">
+                          {g.bookedSeats}/{g.totalSeats} seats
+                        </span>
+                        <span
+                          className={`esd-status s-${(g.status || "scheduled").toLowerCase()}`}
+                        >
+                          {g.status}
+                        </span>
+                      </div>
+
+                      {/* Students currently on this trip */}
+                      <div className="esd-roster-col">
+                        <span className="esd-block-label">
+                          On this vehicle ({g.passengers.length})
+                        </span>
+                        {g.passengers.length === 0 ? (
+                          <p className="esd-block-text esd-roster-empty">
+                            No students added yet.
+                          </p>
+                        ) : (
+                          <ul className="esd-roster-list">
+                            {g.passengers.map((p) => (
+                              <li key={p.employeeId} className="esd-roster-item">
+                                <span className="esd-roster-name">{p.name}</span>
+                                <span
+                                  className={`esd-journey-badge j-${(p.journeyType || "ROUND_TRIP").toLowerCase()}`}
+                                >
+                                  {JOURNEY_LABEL[p.journeyType] || "Round trip"}
+                                </span>
+                                <span className="esd-roster-stop">
+                                  {p.pickupStop || p.dropoffStop
+                                    ? [p.pickupStop, p.dropoffStop]
+                                        .filter(Boolean)
+                                        .join(" → ")
+                                    : journeyRoute(
+                                        p.journeyType,
+                                        origin,
+                                        destination,
+                                      )}
+                                </span>
+                                {roster.canManage &&
+                                  !["COMPLETED", "CANCELLED"].includes(
+                                    g.status,
+                                  ) && (
+                                    <button
+                                      className="esd-roster-remove"
+                                      disabled={
+                                        rosterBusyKey ===
+                                        `${g.tripId}:${p.employeeId}`
+                                      }
+                                      onClick={() =>
+                                        toggleStudent(
+                                          g.tripId,
+                                          p.employeeId,
+                                          "remove",
+                                        )
+                                      }
+                                    >
+                                      Remove
+                                    </button>
+                                  )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      {/* Assignable students (partner only) */}
+                      {roster.canManage &&
+                        !["COMPLETED", "CANCELLED"].includes(g.status) && (
+                          <div className="esd-roster-col">
+                            <span className="esd-block-label">
+                              Add students{seatsFull ? " (vehicle full)" : ""}
+                            </span>
+                            {available.length === 0 ? (
+                              <p className="esd-block-text esd-roster-empty">
+                                All active students are already on this vehicle.
+                              </p>
+                            ) : (
+                              <ul className="esd-roster-list">
+                                {available.map((s) => {
+                                  const draftKey = `${g.tripId}:${s.employeeId}`;
+                                  const draftJourney =
+                                    journeyDrafts[draftKey] || "ROUND_TRIP";
+                                  const isBusy = rosterBusyKey === draftKey;
+                                  return (
+                                    <li
+                                      key={s.employeeId}
+                                      className="esd-roster-item esd-roster-add-item"
+                                    >
+                                      <div className="esd-roster-add-info">
+                                        <span className="esd-roster-name">
+                                          {s.name}
+                                        </span>
+                                        {s.email && (
+                                          <span className="esd-roster-stop">
+                                            {s.email}
+                                          </span>
+                                        )}
+                                        <span className="esd-roster-stop esd-roster-route">
+                                          {journeyRoute(
+                                            draftJourney,
+                                            origin,
+                                            destination,
+                                          )}
+                                        </span>
+                                      </div>
+                                      <div className="esd-roster-add-controls">
+                                        <label className="esd-journey-select">
+                                          <span className="sr-only">
+                                            How does {s.name} travel?
+                                          </span>
+                                          <select
+                                            value={draftJourney}
+                                            disabled={isBusy}
+                                            onChange={(e) =>
+                                              setJourneyDraft(
+                                                draftKey,
+                                                e.target.value,
+                                              )
+                                            }
+                                          >
+                                            {JOURNEY_OPTIONS.map((opt) => (
+                                              <option
+                                                key={opt.value}
+                                                value={opt.value}
+                                              >
+                                                {opt.label}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </label>
+                                        <button
+                                          className="esd-roster-add"
+                                          disabled={seatsFull || isBusy}
+                                          onClick={() =>
+                                            toggleStudent(
+                                              g.tripId,
+                                              s.employeeId,
+                                              "add",
+                                              draftJourney,
+                                            )
+                                          }
+                                        >
+                                          {isBusy ? "Adding…" : "Add"}
+                                        </button>
+                                      </div>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </div>
+                        )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <div className="esd-modal-foot">
+              <button
+                className="esd-btn primary"
+                onClick={() => setRosterFor(null)}
+              >
+                Done
               </button>
             </div>
           </div>

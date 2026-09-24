@@ -107,9 +107,37 @@ const PaymentBreakdown = ({
     }
   }
 
-  const advanceAmount = (totalAmount * 50) / 100;
-  const remainingAmount = (totalAmount * 50) / 100;
-  const securityDeposit = (totalAmount * 10) / 100;
+  // Prefer the stored payment schedule so nothing is recomputed off a total that
+  // has extra-service-day charges folded in. `baseAmount` / `extraServicesTotal`
+  // are attached by the backend (getContractById) — base is the original contract
+  // value, extra is the sum of approved "add to contract" extra-service charges.
+  const scheduleFinancials =
+    contract?.financials || payment?.contractId?.financials || {};
+  const extraServicesTotal = scheduleFinancials.extraServicesTotal || 0;
+  const hasExtraServices = extraServicesTotal > 0;
+  const baseAmount =
+    scheduleFinancials.baseAmount != null
+      ? scheduleFinancials.baseAmount
+      : Math.max(totalAmount - extraServicesTotal, 0);
+
+  const advanceAmount =
+    scheduleFinancials.advancePayment?.amount != null
+      ? scheduleFinancials.advancePayment.amount
+      : (baseAmount * 50) / 100;
+  const securityDeposit =
+    scheduleFinancials.securityDeposit?.amount != null
+      ? scheduleFinancials.securityDeposit.amount
+      : (baseAmount * 10) / 100;
+  // Base (non-extra) portion of the remaining balance.
+  const baseRemaining =
+    scheduleFinancials.remainingAmount != null
+      ? Math.max(scheduleFinancials.remainingAmount - extraServicesTotal, 0)
+      : (baseAmount * 50) / 100;
+  // Final/remaining amount actually due — includes extra-service add-ons.
+  const remainingAmount =
+    scheduleFinancials.remainingAmount != null
+      ? scheduleFinancials.remainingAmount
+      : baseRemaining + extraServicesTotal;
 
   // For advance payment: include security deposit and pending negotiation commission
   // For final payment: only the remaining amount (50%)
@@ -142,6 +170,22 @@ const PaymentBreakdown = ({
 
       <div className="breakdown-section">
         <h4>Contract Value</h4>
+        {hasExtraServices && (
+          <>
+            <div className="breakdown-item">
+              <span className="breakdown-label">Base Contract Amount:</span>
+              <span className="breakdown-amount">
+                {currency} {baseAmount.toFixed(2)}
+              </span>
+            </div>
+            <div className="breakdown-item">
+              <span className="breakdown-label">Extra Service Days (added):</span>
+              <span className="breakdown-amount">
+                {currency} {extraServicesTotal.toFixed(2)}
+              </span>
+            </div>
+          </>
+        )}
         <div className="breakdown-item">
           <span className="breakdown-label">Total Contract Amount:</span>
           <span className="breakdown-amount">
@@ -177,12 +221,26 @@ const PaymentBreakdown = ({
         <div className="breakdown-item">
           <span className="breakdown-label">3. Remaining Amount (50%):</span>
           <span className="breakdown-amount">
-            {currency} {remainingAmount.toFixed(2)}
+            {currency} {baseRemaining.toFixed(2)}
           </span>
           <span className="breakdown-note">
             Due 30 days from advance payment
           </span>
         </div>
+
+        {hasExtraServices && (
+          <div className="breakdown-item">
+            <span className="breakdown-label">
+              4. Extra Service Days (added to contract):
+            </span>
+            <span className="breakdown-amount">
+              {currency} {extraServicesTotal.toFixed(2)}
+            </span>
+            <span className="breakdown-note">
+              Collected with the remaining contract payment
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="breakdown-divider"></div>
@@ -273,9 +331,20 @@ const PaymentBreakdown = ({
             <div className="breakdown-item">
               <span className="breakdown-label">Remaining Amount (50%):</span>
               <span className="breakdown-amount">
-                {currency} {remainingAmount.toFixed(2)}
+                {currency} {baseRemaining.toFixed(2)}
               </span>
             </div>
+
+            {hasExtraServices && (
+              <div className="breakdown-item">
+                <span className="breakdown-label">
+                  Extra Service Days (added to contract):
+                </span>
+                <span className="breakdown-amount">
+                  {currency} {extraServicesTotal.toFixed(2)}
+                </span>
+              </div>
+            )}
 
             <div className="breakdown-divider small"></div>
 
@@ -287,10 +356,23 @@ const PaymentBreakdown = ({
             </div>
             <div className="breakdown-info">
               <p>
-                This is the final payment for your contract. Remaining 50% ={" "}
-                <strong>
-                  {currency} {remainingAmount.toFixed(2)}
-                </strong>
+                {hasExtraServices ? (
+                  <>
+                    Remaining contract balance ({currency}{" "}
+                    {baseRemaining.toFixed(2)}) + Extra Service Days ({currency}{" "}
+                    {extraServicesTotal.toFixed(2)}) ={" "}
+                    <strong>
+                      {currency} {remainingAmount.toFixed(2)}
+                    </strong>
+                  </>
+                ) : (
+                  <>
+                    This is the final payment for your contract. Remaining 50% ={" "}
+                    <strong>
+                      {currency} {remainingAmount.toFixed(2)}
+                    </strong>
+                  </>
+                )}
               </p>
             </div>
           </>

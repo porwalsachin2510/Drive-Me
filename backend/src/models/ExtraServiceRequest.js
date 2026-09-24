@@ -135,7 +135,15 @@ const extraServiceRequestSchema = new mongoose.Schema(
                 driverModel: { type: String, enum: ["Driver", "CorporateDriver"] },
                 driverName: String,
                 driverPhone: String,
+                // The outbound leg trip (main school campus -> destination). For a
+                // round-trip service day this is the "going" trip; students who only
+                // travel one way outbound are assigned to this trip alone.
                 tripId: { type: mongoose.Schema.Types.ObjectId, ref: "Trip" },
+                // The return leg trip (destination -> main school campus). Created for
+                // every assigned unit so round-trip and return-only students each get
+                // their own separate "coming back" trip the driver starts/completes
+                // independently, exactly like a regular managed return trip.
+                returnTripId: { type: mongoose.Schema.Types.ObjectId, ref: "Trip" },
                 status: {
                     type: String,
                     enum: ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"],

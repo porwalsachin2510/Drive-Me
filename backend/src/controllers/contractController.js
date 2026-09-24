@@ -1,3 +1,4 @@
+import mongoose from "mongoose"
 import Contract from "../models/Contract.js"
 import Quotation from "../models/Quotation.js"
 import AdminNegotiation from "../models/AdminNegotiation.js"
@@ -9,9 +10,47 @@ import { createNotification, sendAdminNotification, sendRealTimeNotification } f
 import { syncInvoicesForContract } from "../Services/invoiceService.js"
 import User from "../models/User.js"
 import ManagedServiceBrief from "../models/ManagedServiceBrief.js"
+import ExtraServiceRequest from "../models/ExtraServiceRequest.js"
 import { logRequestActivity } from "../utils/operationContext.js"
 import { autoFulfillBriefItem } from "./managedServiceBriefController.js"
 import { isCustomerRole, isPartnerRole, sameSegment, segmentTag, partnerRoleLabel, customerRoleLabel, partnerNoun, customerNoun } from "../utils/roleFamilies.js"
+
+// Sum of extra-service-day charges that were folded into the contract balance
+// (billingMode ADD_TO_CONTRACT, still APPROVED — cancelled ones are reversed and
+// move to CANCELLED). This lets the UI show the base contract amount and the
+// extra add-ons separately even though they are collected on one contract total,
+// and is computed at read time so it is correct for contracts whose extra
+// charges were folded in before this breakdown existed.
+const computeExtraServicesTotal = async (contractId) => {
+    try {
+        const agg = await ExtraServiceRequest.aggregate([
+            {
+                $match: {
+                    contractId: new mongoose.Types.ObjectId(contractId),
+                    billingMode: "ADD_TO_CONTRACT",
+                    status: "APPROVED",
+                },
+            },
+            { $group: { _id: null, total: { $sum: "$charge" } } },
+        ])
+        return Math.round((agg[0]?.total || 0) * 100) / 100
+    } catch (e) {
+        console.error("[contract] computeExtraServicesTotal error:", e.message)
+        return 0
+    }
+}
+
+// Attach a base-vs-extra breakdown to a contract's financials so the payment UI
+// can present them separately. Mutates + returns a plain object copy.
+const attachFinancialBreakdown = (contractObj, extraServicesTotal) => {
+    if (contractObj?.financials) {
+        const total = contractObj.financials.totalAmount || 0
+        contractObj.financials.extraServicesTotal = extraServicesTotal
+        contractObj.financials.baseAmount =
+            Math.round((total - extraServicesTotal) * 100) / 100
+    }
+    return contractObj
+}
 
 // Helper to get user name
 const getUserName = async (userId) => {
@@ -415,9 +454,12 @@ export const getContractById = async (req, res) => {
             })
         }
 
+        const extraServicesTotal = await computeExtraServicesTotal(contract._id)
+        const contractObj = attachFinancialBreakdown(contract.toObject(), extraServicesTotal)
+
         res.status(200).json({
             success: true,
-            data: { contract },
+            data: { contract: contractObj },
         })
     } catch (error) {
         console.error("Error fetching contract:", error)

@@ -40,9 +40,19 @@ export const listAssignableFleet = (contractId) =>
     api.get(`/extra-service-requests/${contractId}/fleet`)
 
 // Partner assigns a vehicle + driver per date (creates the operational trips).
-// payload = { assignments: [{ serviceDate, vehicleId, driverId }] }
+// payload = { assignments: [{ serviceDate, unitId, vehicleId, driverId }] }
 export const assignExtraServiceResources = (requestId, payload) =>
     api.patch(`/extra-service-requests/item/${requestId}/assign`, payload)
+
+// Roster for an assigned request: per-date trip vehicle/driver + its students,
+// plus the company's assignable students. Both sides can view; partner manages.
+export const getExtraServiceRoster = (requestId) =>
+    api.get(`/extra-service-requests/item/${requestId}/roster`)
+
+// Partner assigns / removes the specific students on an extra-day trip.
+// payload = { add: [employeeId], remove: [employeeId] }
+export const updateExtraServiceTripPassengers = (requestId, tripId, payload) =>
+    api.patch(`/extra-service-requests/item/${requestId}/trip/${tripId}/passengers`, payload)
 
 // Customer starts payment for a SEPARATE extra-service charge with a chosen
 // method. CARD/WALLET return a gateway paymentSession.paymentUrl to redirect to;
@@ -63,6 +73,8 @@ export default {
     cancelExtraServiceRequest,
     listAssignableFleet,
     assignExtraServiceResources,
+    getExtraServiceRoster,
+    updateExtraServiceTripPassengers,
     payExtraServiceRequest,
     confirmExtraServiceRequestPayment,
 }

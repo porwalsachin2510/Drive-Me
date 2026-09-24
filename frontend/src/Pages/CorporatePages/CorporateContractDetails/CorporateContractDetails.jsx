@@ -957,6 +957,30 @@ const CorporateContractDetails = () => {
                     </span>
                   </div>
 
+                  {contract.financials?.extraServicesTotal > 0 && (
+                    <>
+                      <div className="drivemego-financial-item">
+                        <span className="drivemego-label">
+                          Base Contract Amount:
+                        </span>
+                        <span className="drivemego-value">
+                          {contract.financials?.currency || getActiveCurrency()}{" "}
+                          {contract.financials?.baseAmount?.toFixed(2) || "0.00"}
+                        </span>
+                      </div>
+                      <div className="drivemego-financial-item">
+                        <span className="drivemego-label">
+                          Extra Service Days (added):
+                        </span>
+                        <span className="drivemego-value">
+                          {contract.financials?.currency || getActiveCurrency()}{" "}
+                          {contract.financials?.extraServicesTotal?.toFixed(2) ||
+                            "0.00"}
+                        </span>
+                      </div>
+                    </>
+                  )}
+
                   {contract.serviceMode === "MANAGED" && (
                     <div className="drivemego-financial-item">
                       <span className="drivemego-label">

@@ -7,6 +7,8 @@ import {
     cancelExtraServiceRequest,
     getAssignableFleet,
     assignExtraServiceResources,
+    getExtraServiceRoster,
+    updateExtraServiceTripPassengers,
     payExtraServiceRequest,
     confirmExtraServiceRequestPayment,
 } from "../controllers/extraServiceRequestController.js"
@@ -36,6 +38,18 @@ router.patch("/item/:requestId/respond", verifyToken, requireRole(["CORPORATE", 
 
 // Partner assigns vehicle + driver per date (creates the operational trips)
 router.patch("/item/:requestId/assign", verifyToken, requireRole(["CORPORATE", "B2B_PARTNER"]), assignExtraServiceResources)
+
+// Roster: view the per-date trip's vehicle/driver + its students, and the
+// company's assignable students (both sides can view; partner can manage)
+router.get("/item/:requestId/roster", verifyToken, requireRole(["CORPORATE", "B2B_PARTNER"]), getExtraServiceRoster)
+
+// Partner assigns / removes the specific students who travel on an extra-day trip
+router.patch(
+    "/item/:requestId/trip/:tripId/passengers",
+    verifyToken,
+    requireRole(["CORPORATE", "B2B_PARTNER"]),
+    updateExtraServiceTripPassengers,
+)
 
 // Customer starts payment for a SEPARATE extra-service charge (card/wallet/bank/cash)
 router.post("/item/:requestId/pay", verifyToken, requireRole(["CORPORATE", "B2B_PARTNER"]), payExtraServiceRequest)

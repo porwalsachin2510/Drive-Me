@@ -2192,6 +2192,120 @@ const renderEmailTemplate = (template, data = {}) => {
 // Supports BOTH calling conventions used across the codebase:
 //   1. Positional: sendEmail(recipientEmail, subject, body, options)
 //   2. Object:     sendEmail({ to, subject, html | body | text, template, data, cc, bcc, attachments, from, replyTo })
+// ---------------------------------------------------------------------------
+// Trip assignment email (managed service: regular routes + extra service days)
+// ---------------------------------------------------------------------------
+// Sent to a driver when a trip/route/extra-day is assigned to them, and to each
+// student/passenger when they are booked onto a managed trip. Mirrors the in-app
+// notifications that already fire on assignment so the recipient also gets an
+// email trail. Uses the shared sendEmail() transporter. Never throws — a failed
+// email must not break the assignment flow.
+export const sendTripAssignmentEmail = async ({
+    to,
+    recipientName = "there",
+    recipientType = "PASSENGER", // "DRIVER" | "PASSENGER"
+    tripTitle = "Trip",
+    serviceDate,
+    timeText = "",
+    vehicleLabel = "",
+    driverName = "",
+    driverPhone = "",
+    routeLabel = "",
+    pickup = "",
+    dropoff = "",
+    isExtraService = false,
+} = {}) => {
+    if (!to) {
+        console.warn(`[v0] sendTripAssignmentEmail skipped: no recipient (${tripTitle})`);
+        return { success: false, message: "No recipient email provided" };
+    }
+
+    const isDriver = recipientType === "DRIVER";
+    const dateText = serviceDate
+        ? new Date(serviceDate).toLocaleDateString("en-GB", {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+          })
+        : "";
+    const accent = isExtraService ? "#0d9488" : "#2563eb";
+    const badge = isExtraService ? "Extra Service Day" : "Managed Trip";
+
+    const heading = isDriver
+        ? isExtraService
+            ? "You have a new extra service day trip"
+            : "A trip has been assigned to you"
+        : isExtraService
+          ? "You're booked on an extra service day trip"
+          : "You're booked on a trip";
+
+    const intro = isDriver
+        ? `A trip has been assigned to you. Please review the details below and be ready on the service ${isExtraService ? "date" : "day"}.`
+        : `Your transport has been scheduled. You can track your ride live from "My Trips" on the service ${isExtraService ? "date" : "day"}.`;
+
+    const row = (label, value) =>
+        value
+            ? `<tr>
+                 <td style="padding:8px 0;color:#64748b;font-size:14px;width:42%;vertical-align:top;">${label}</td>
+                 <td style="padding:8px 0;color:#0f172a;font-size:14px;font-weight:600;">${value}</td>
+               </tr>`
+            : "";
+
+    const detailRows = [
+        row("Trip", tripTitle),
+        row(isExtraService ? "Service date" : "Date", dateText),
+        row("Time", timeText),
+        row("Route", routeLabel),
+        row("Pickup", pickup),
+        row("Drop-off", dropoff),
+        row("Vehicle", vehicleLabel),
+        // Passengers see who their driver is; drivers don't need their own name.
+        !isDriver ? row("Driver", driverName) : "",
+        !isDriver ? row("Driver contact", driverPhone) : "",
+    ]
+        .filter(Boolean)
+        .join("");
+
+    const html = `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+        <body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+            <div style="max-width:600px;margin:0 auto;padding:24px;">
+                <div style="background:${accent};padding:24px 28px;border-radius:12px 12px 0 0;">
+                    <div style="color:rgba(255,255,255,0.85);font-size:12px;letter-spacing:0.08em;text-transform:uppercase;">${badge}</div>
+                    <h1 style="color:#ffffff;margin:6px 0 0;font-size:22px;">${heading}</h1>
+                </div>
+                <div style="background:#ffffff;padding:28px;border-radius:0 0 12px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+                    <p style="margin:0 0 16px;font-size:15px;">Hi ${recipientName},</p>
+                    <p style="margin:0 0 20px;font-size:15px;color:#475569;line-height:1.6;">${intro}</p>
+                    <table style="width:100%;border-collapse:collapse;border-top:1px solid #e2e8f0;">
+                        ${detailRows}
+                    </table>
+                    <p style="margin:24px 0 0;font-size:13px;color:#94a3b8;line-height:1.6;">
+                        This is an automated message from DriveMe Go. ${
+                            isDriver
+                                ? "Open the DriveMe driver app to start and complete this trip."
+                                : "Open the DriveMe app to track your ride live on the service day."
+                        }
+                    </p>
+                </div>
+                <div style="text-align:center;margin-top:16px;color:#94a3b8;font-size:12px;">
+                    &copy; ${new Date().getFullYear()} DriveMe Go
+                </div>
+            </div>
+        </body>
+        </html>
+    `;
+
+    const subject = isDriver
+        ? `${isExtraService ? "Extra service day" : "Trip"} assigned — ${tripTitle}${dateText ? ` (${dateText})` : ""}`
+        : `You're booked — ${tripTitle}${dateText ? ` (${dateText})` : ""}`;
+
+    return sendEmail({ to, subject, html });
+};
+
 export const sendEmail = async (recipientEmail, subject, body, options = {}) => {
     try {
         // Normalize arguments into a single config object.

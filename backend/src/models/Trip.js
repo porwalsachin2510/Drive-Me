@@ -125,6 +125,17 @@ const tripSchema = new mongoose.Schema(
             },
             pickupStop: String,
             dropoffStop: String,
+            // For ad-hoc EXTRA SERVICE DAY trips (picnics/events) each student
+            // can travel a different leg of the day: OUTBOUND (only going),
+            // RETURN (only coming back) or ROUND_TRIP (both). pickupStop /
+            // dropoffStop are stored already oriented for that leg (swapped for
+            // a RETURN-only student), so the student's "My Trips" and the driver
+            // manifest show exactly where that student boards and gets off.
+            journeyType: {
+                type: String,
+                enum: ["OUTBOUND", "RETURN", "ROUND_TRIP"],
+                default: "ROUND_TRIP",
+            },
             pickupPoint: {
                 type: String,
             },
