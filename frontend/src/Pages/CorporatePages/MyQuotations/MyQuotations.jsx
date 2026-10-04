@@ -228,12 +228,15 @@ const MyQuotations = () => {
   }
   if (error) {
     return (
-      <div className="my-quotations-container">
-        <div className="quotations-error">
+      <div className="drivemego-corporate-my-quotations-container">
+        <div className="drivemego-corporate-quotations-error">
           <i className="fas fa-exclamation-circle"></i>
           <h3>Error Loading Quotations</h3>
           <p>{error}</p>
-          <button onClick={fetchQuotations} className="retry-btn">
+          <button
+            onClick={fetchQuotations}
+            className="drivemego-corporate-retry-btn"
+          >
             <i className="fas fa-redo"></i> Retry
           </button>
         </div>
@@ -245,36 +248,44 @@ const MyQuotations = () => {
     <>
       {/* ✅ Navbar MUST be rendered */}
       <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
-      <div className="my-quotations-container">
-        <div className="quotations-header">
+      <div className="drivemego-corporate-my-quotations-container">
+        <div className="drivemego-corporate-quotations-header">
           <h1>My Quotations</h1>
-          <div className="filter-tabs">
+          <div className="drivemego-corporate-filter-tabs">
             <button
-              className={filter === "all" ? "active" : ""}
+              className={filter === "all" ? "drivemego-corporate-active" : ""}
               onClick={() => handleFilterChange("all")}
             >
               All ({getStatusCount("all")})
             </button>
             <button
-              className={filter === "pending" ? "active" : ""}
+              className={
+                filter === "pending" ? "drivemego-corporate-active" : ""
+              }
               onClick={() => handleFilterChange("pending")}
             >
               Pending ({getStatusCount("pending")})
             </button>
             <button
-              className={filter === "responded" ? "active" : ""}
+              className={
+                filter === "responded" ? "drivemego-corporate-active" : ""
+              }
               onClick={() => handleFilterChange("responded")}
             >
               Responded ({getStatusCount("responded")})
             </button>
             <button
-              className={filter === "accepted" ? "active" : ""}
+              className={
+                filter === "accepted" ? "drivemego-corporate-active" : ""
+              }
               onClick={() => handleFilterChange("accepted")}
             >
               Accepted ({getStatusCount("accepted")})
             </button>
             <button
-              className={filter === "rejected" ? "active" : ""}
+              className={
+                filter === "rejected" ? "drivemego-corporate-active" : ""
+              }
               onClick={() => handleFilterChange("rejected")}
             >
               Rejected ({getStatusCount("rejected")})
@@ -284,34 +295,46 @@ const MyQuotations = () => {
 
         {/* Summary Section */}
         {summary && (
-          <div className="quotations-summary">
-            <div className="summary-card">
+          <div className="drivemego-corporate-quotations-summary">
+            <div className="drivemego-corporate-summary-card">
               <i className="fas fa-file-invoice"></i>
-              <div className="summary-content">
-                <span className="summary-label">Total Quotations</span>
-                <span className="summary-value">{summary.total || 0}</span>
+              <div className="drivemego-corporate-summary-content">
+                <span className="drivemego-corporate-summary-label">
+                  Total Quotations
+                </span>
+                <span className="drivemego-corporate-summary-value">
+                  {summary.total || 0}
+                </span>
               </div>
             </div>
-            <div className="summary-card">
+            <div className="drivemego-corporate-summary-card">
               <i className="fas fa-clock"></i>
-              <div className="summary-content">
-                <span className="summary-label">Pending</span>
-                <span className="summary-value">{summary.requested || 0}</span>
+              <div className="drivemego-corporate-summary-content">
+                <span className="drivemego-corporate-summary-label">
+                  Pending
+                </span>
+                <span className="drivemego-corporate-summary-value">
+                  {summary.requested || 0}
+                </span>
               </div>
             </div>
-            <div className="summary-card">
+            <div className="drivemego-corporate-summary-card">
               <i className="fas fa-check-circle"></i>
-              <div className="summary-content">
-                <span className="summary-label">Accepted</span>
-                <span className="summary-value">{summary.accepted || 0}</span>
+              <div className="drivemego-corporate-summary-content">
+                <span className="drivemego-corporate-summary-label">
+                  Accepted
+                </span>
+                <span className="drivemego-corporate-summary-value">
+                  {summary.accepted || 0}
+                </span>
               </div>
             </div>
           </div>
         )}
 
-        <div className="quotations-grid">
+        <div className="drivemego-corporate-quotations-grid">
           {quotations.length === 0 ? (
-            <div className="no-quotations">
+            <div className="drivemego-corporate-no-quotations">
               <i className="fas fa-inbox"></i>
               <h3>No quotations found</h3>
               <p>
@@ -329,21 +352,21 @@ const MyQuotations = () => {
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="pagination">
+          <div className="drivemego-corporate-pagination">
             <button
-              className="pagination-btn"
+              className="drivemego-corporate-pagination-btn"
               onClick={() => handlePageChange(filters.page - 1)}
               disabled={filters.page === 1}
             >
               <i className="fas fa-chevron-left"></i> Previous
             </button>
 
-            <div className="pagination-info">
+            <div className="drivemego-corporate-pagination-info">
               Page {pagination.currentPage} of {pagination.totalPages}
             </div>
 
             <button
-              className="pagination-btn"
+              className="drivemego-corporate-pagination-btn"
               onClick={() => handlePageChange(filters.page + 1)}
               disabled={filters.page === pagination.totalPages}
             >

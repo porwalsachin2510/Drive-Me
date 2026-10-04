@@ -106,32 +106,34 @@ const QuotationCard = ({ quotation }) => {
   );
 
   return (
-    <div className="quotation-card" onClick={handleViewDetails}>
-      <div className="quotation-header">
-        <div className="quotation-id">
+    <div className="drivemego-qcc-quotation-card" onClick={handleViewDetails}>
+      <div className="drivemego-qcc-quotation-header">
+        <div className="drivemego-qcc-quotation-id">
           <i className="fas fa-file-invoice"></i>
           <span>#{quotation.quotationNumber || quotation._id.slice(-8)}</span>
         </div>
-        <div className={`quotation-status ${getStatusClass(quotation.status)}`}>
+        <div
+          className={`drivemego-qcc-quotation-status ${getStatusClass(quotation.status)}`}
+        >
           <i className={`fas ${getStatusIcon(quotation.status)}`}></i>
           <span>{getStatusLabel(quotation.status)}</span>
         </div>
       </div>
 
-      <div className="quotation-content">
+      <div className="drivemego-qcc-quotation-content">
         {vehicle && (
-          <div className="vehicle-info">
+          <div className="drivemego-qcc-vehicle-info">
             {vehicle.images && vehicle.images[0] && (
               <img
                 src={vehicle.images[0]}
                 alt={`${vehicle.make || ""} ${vehicle.model || ""}`}
-                className="vehicle-thumbnail"
+                className="drivemego-qcc-vehicle-thumbnail"
                 onError={(e) => {
                   e.target.src = "/placeholder.svg";
                 }}
               />
             )}
-            <div className="vehicle-details">
+            <div className="drivemego-qcc-vehicle-details">
               <h4>
                 {vehicle.make || "Unknown"} {vehicle.model || "Vehicle"}
               </h4>
@@ -143,38 +145,40 @@ const QuotationCard = ({ quotation }) => {
           </div>
         )}
 
-        <div className="quotation-info-grid">
-          <div className="info-item">
+        <div className="drivemego-qcc-quotation-info-grid">
+          <div className="drivemego-qcc-info-item">
             <i className="fas fa-calendar-alt"></i>
             <div>
-              <span className="info-label">Requested On</span>
-              <span className="info-value">
+              <span className="drivemego-qcc-info-label">Requested On</span>
+              <span className="drivemego-qcc-info-value">
                 {formatDate(quotation.requestedAt || quotation.createdAt)}
               </span>
             </div>
           </div>
 
-          <div className="info-item">
+          <div className="drivemego-qcc-info-item">
             <i className="fas fa-clock"></i>
             <div>
-              <span className="info-label">Duration</span>
-              <span className="info-value">{duration}</span>
+              <span className="drivemego-qcc-info-label">Duration</span>
+              <span className="drivemego-qcc-info-value">{duration}</span>
             </div>
           </div>
 
-          <div className="info-item">
+          <div className="drivemego-qcc-info-item">
             <i className="fas fa-users"></i>
             <div>
-              <span className="info-label">Quantity</span>
-              <span className="info-value">{totalQuantity} Vehicle(s)</span>
+              <span className="drivemego-qcc-info-label">Quantity</span>
+              <span className="drivemego-qcc-info-value">
+                {totalQuantity} Vehicle(s)
+              </span>
             </div>
           </div>
 
-          <div className="info-item">
+          <div className="drivemego-qcc-info-item">
             <i className="fas fa-cog"></i>
             <div>
-              <span className="info-label">Requirements</span>
-              <span className="info-value">
+              <span className="drivemego-qcc-info-label">Requirements</span>
+              <span className="drivemego-qcc-info-value">
                 {quotation.requirements?.withDriver
                   ? "With Driver"
                   : "Self Drive"}
@@ -185,25 +189,25 @@ const QuotationCard = ({ quotation }) => {
         </div>
 
         {quotation.quotedPrice && quotation.quotedPrice.totalPrice && (
-          <div className="response-section">
-            <div className="response-header">
+          <div className="drivemego-qcc-response-section">
+            <div className="drivemego-qcc-response-header">
               <i className="fas fa-reply"></i>
               <span>Fleet Owner Response</span>
             </div>
-            <div className="response-details">
-              <div className="price-detail">
+            <div className="drivemego-qcc-response-details">
+              <div className="drivemego-qcc-price-detail">
                 <span>Total Price:</span>
-                <span className="price-value">
+                <span className="drivemego-qcc-price-value">
                   {formatPrice(quotation.quotedPrice.totalPrice)}
                 </span>
               </div>
               {quotation.quotedPrice.message && (
-                <p className="response-message">
+                <p className="drivemego-qcc-response-message">
                   {quotation.quotedPrice.message}
                 </p>
               )}
               {quotation.quotedPrice.quotedAt && (
-                <span className="response-date">
+                <span className="drivemego-qcc-response-date">
                   Responded on {formatDate(quotation.quotedPrice.quotedAt)}
                 </span>
               )}
@@ -212,15 +216,15 @@ const QuotationCard = ({ quotation }) => {
         )}
 
         {quotation.specialRequirements && (
-          <div className="special-requirements">
+          <div className="drivemego-qcc-special-requirements">
             <i className="fas fa-info-circle"></i>
             <p>{quotation.specialRequirements}</p>
           </div>
         )}
       </div>
 
-      <div className="quotation-footer">
-        <div className="fleet-owner-info">
+      <div className="drivemego-qcc-quotation-footer">
+        <div className="drivemego-qcc-fleet-owner-info">
           {fleetOwner && (
             <>
               {/* <img
@@ -235,7 +239,10 @@ const QuotationCard = ({ quotation }) => {
             </>
           )}
         </div>
-        <button className="view-details-btn" onClick={handleViewDetails}>
+        <button
+          className="drivemego-qcc-view-details-btn"
+          onClick={handleViewDetails}
+        >
           View Details
           <i className="fas fa-arrow-right"></i>
         </button>

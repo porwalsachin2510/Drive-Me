@@ -1,11 +1,11 @@
 /* Daily Trips - Compact Collapsible Design */
-.daily-trips-wrapper {
+.drivemego-dt-daily-trips-wrapper {
   border-top: 1px solid var(--dmg-bg);
   margin-top: 5px;
 }
 
 /* Toggle Header */
-.daily-trips-toggle {
+.drivemego-dt-daily-trips-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,27 +16,27 @@
   user-select: none;
 }
 
-.daily-trips-toggle:hover {
+.drivemego-dt-daily-trips-toggle:hover {
   background: linear-gradient(135deg, var(--dmg-bg) 0%, var(--dmg-line) 100%);
 }
 
-.toggle-left {
+.drivemego-dt-toggle-left {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.toggle-left svg {
+.drivemego-dt-toggle-left svg {
   color: var(--dmg-navy);
 }
 
-.toggle-text {
+.drivemego-dt-toggle-text {
   font-size: 13px;
   font-weight: 600;
   color: var(--dmg-ink);
 }
 
-.badge-live {
+.drivemego-dt-badge-live {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
   padding: 2px 8px;
@@ -51,7 +51,7 @@
   50% { opacity: 0.7; }
 }
 
-.badge-today {
+.drivemego-dt-badge-today {
   background: linear-gradient(135deg, var(--dmg-navy) 0%, var(--dmg-navy-700) 100%);
   color: white;
   padding: 2px 8px;
@@ -60,52 +60,52 @@
   font-weight: 700;
 }
 
-.toggle-right {
+.drivemego-dt-toggle-right {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.trips-count {
+.drivemego-dt-trips-count {
   font-size: 11px;
   color: var(--dmg-muted-2);
   font-weight: 500;
 }
 
-.chevron-icon {
+.drivemego-dt-chevron-icon {
   color: var(--dmg-muted-2);
   transition: transform 0.3s ease;
 }
 
-.chevron-icon.expanded {
+.drivemego-dt-chevron-icon.drivemego-dt-expanded {
   transform: rotate(180deg);
 }
 
 /* Expandable Content */
-.daily-trips-content {
+.drivemego-dt-daily-trips-content {
   max-height: 0;
   overflow: hidden;
   transition: max-height 0.3s ease-out;
   background: #fafbfc;
 }
 
-.daily-trips-content.expanded {
+.drivemego-dt-daily-trips-content.drivemego-dt-expanded {
   max-height: 400px;
 }
 
-.trips-inner-content {
+.drivemego-dt-trips-inner-content {
   padding: 12px 20px 16px;
 }
 
 /* Filter Pills */
-.filter-pills {
+.drivemego-dt-filter-pills {
   display: flex;
   gap: 6px;
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
-.filter-pill {
+.drivemego-dt-filter-pill {
   padding: 4px 10px;
   border: 1px solid var(--dmg-line);
   background: white;
@@ -117,18 +117,18 @@
   transition: all 0.2s;
 }
 
-.filter-pill:hover {
+.drivemego-dt-filter-pill:hover {
   border-color: var(--dmg-navy);
   color: var(--dmg-navy);
 }
 
-.filter-pill.active {
+.drivemego-dt-filter-pill.active {
   background: linear-gradient(135deg, var(--dmg-navy) 0%, var(--dmg-navy-700) 100%);
   color: white;
   border-color: transparent;
 }
 
-.refresh-btn {
+.drivemego-dt-refresh-btn {
   padding: 4px 8px;
   border: 1px solid var(--dmg-line);
   background: white;
@@ -141,16 +141,16 @@
   transition: all 0.2s;
 }
 
-.refresh-btn:hover {
+.drivemego-dt-refresh-btn:hover {
   background: var(--dmg-bg);
 }
 
-.refresh-btn svg {
+.drivemego-dt-refresh-btn svg {
   color: var(--dmg-muted);
 }
 
 /* Compact Trip List */
-.compact-trips-list {
+.drivemego-dt-compact-trips-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -158,22 +158,22 @@
   overflow-y: auto;
 }
 
-.compact-trips-list::-webkit-scrollbar {
+.drivemego-dt-compact-trips-list::-webkit-scrollbar {
   width: 4px;
 }
 
-.compact-trips-list::-webkit-scrollbar-track {
+.drivemego-dt-compact-trips-list::-webkit-scrollbar-track {
   background: var(--dmg-bg);
   border-radius: 4px;
 }
 
-.compact-trips-list::-webkit-scrollbar-thumb {
+.drivemego-dt-compact-trips-list::-webkit-scrollbar-thumb {
   background: var(--dmg-line);
   border-radius: 4px;
 }
 
 /* Compact Trip Item */
-.compact-trip-item {
+.drivemego-dt-compact-trip-item {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -184,18 +184,18 @@
   transition: all 0.2s;
 }
 
-.compact-trip-item:hover {
+.drivemego-dt-compact-trip-item:hover {
   border-color: var(--dmg-line);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-.compact-trip-item.today {
+.drivemego-dt-compact-trip-item.drivemego-dt-today {
   background: linear-gradient(135deg, var(--dmg-teal-050) 0%, #f0f9ff 100%);
   border-color: #93c5fd;
 }
 
 /* Date Mini */
-.trip-date-mini {
+.drivemego-dt-trip-date-mini {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -203,14 +203,14 @@
   padding: 4px 0;
 }
 
-.date-num {
+.drivemego-dt-date-num {
   font-size: 16px;
   font-weight: 700;
   color: var(--dmg-navy);
   line-height: 1;
 }
 
-.date-month {
+.drivemego-dt-date-month {
   font-size: 9px;
   font-weight: 600;
   color: var(--dmg-muted-2);
@@ -218,12 +218,12 @@
 }
 
 /* Trip Info Mini */
-.trip-info-mini {
+.drivemego-dt-trip-info-mini {
   flex: 1;
   min-width: 0;
 }
 
-.route-mini {
+.drivemego-dt-route-mini {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -233,26 +233,26 @@
   margin-bottom: 2px;
 }
 
-.route-mini .from,
-.route-mini .to {
+.drivemego-dt-route-mini .drivemego-dt-from,
+.drivemego-dt-route-mini .drivemego-dt-to {
   max-width: 80px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.route-mini svg {
+.drivemego-dt-route-mini svg {
   color: var(--dmg-muted-2);
   flex-shrink: 0;
 }
 
-.trip-time-mini {
+.drivemego-dt-trip-time-mini {
   font-size: 10px;
   color: var(--dmg-muted-2);
 }
 
 /* Trip Status Mini */
-.trip-status-mini {
+.drivemego-dt-trip-status-mini {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -260,7 +260,7 @@
   flex-shrink: 0;
 }
 
-.status-dot {
+.drivemego-dt-status-dot {
   padding: 3px 10px;
   border-radius: 10px;
   font-size: 10px;
@@ -269,39 +269,39 @@
   letter-spacing: 0.02em;
 }
 
-.status-dot.status-scheduled {
+.drivemego-dt-status-dot.status-scheduled {
   background: #fef3c7;
   color: #92400e;
 }
 
-.status-dot.status-inprogress {
+.drivemego-dt-status-dot.drivemego-dt-status-inprogress {
   background: var(--dmg-teal-050);
   color: var(--dmg-teal-700);
 }
 
-.status-dot.status-completed {
+.drivemego-dt-status-dot.drivemego-dt-status-completed {
   background: #d1fae5;
   color: #065f46;
 }
 
-.status-dot.status-cancelled {
+.drivemego-dt-status-dot.drivemego-dt-status-cancelled {
   background: #fee2e2;
   color: #991b1b;
 }
 
-.status-dot.status-delayed {
+.drivemego-dt-status-dot.drivemego-dt-status-delayed {
   background: #ffedd5;
   color: #9a3412;
 }
 
 /* Mini Actions */
-.mini-actions {
+.drivemego-dt-mini-actions {
   display: flex;
   gap: 4px;
 }
 
-.mini-start-btn,
-.mini-complete-btn {
+.drivemego-dt-mini-start-btn,
+.drivemego-dt-mini-complete-btn {
   padding: 3px 8px;
   border: none;
   border-radius: 4px;
@@ -311,34 +311,34 @@
   transition: all 0.2s;
 }
 
-.mini-start-btn {
+.drivemego-dt-mini-start-btn {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
 }
 
-.mini-start-btn:hover:not(:disabled) {
+.drivemego-dt-mini-start-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
 }
 
-.mini-complete-btn {
+.drivemego-dt-mini-complete-btn {
   background: linear-gradient(135deg, var(--dmg-teal) 0%, var(--dmg-teal-600) 100%);
   color: white;
 }
 
-.mini-complete-btn:hover:not(:disabled) {
+.drivemego-dt-mini-complete-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(18, 176, 196, 0.3);
 }
 
-.mini-start-btn:disabled,
-.mini-complete-btn:disabled {
+.drivemego-dt-mini-start-btn:disabled,
+.drivemego-dt-mini-complete-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
 /* No Trips Message */
-.no-trips-msg {
+.drivemego-dt-no-trips-msg {
   padding: 16px;
   text-align: center;
   color: var(--dmg-muted-2);
@@ -349,7 +349,7 @@
 }
 
 /* More Trips Message */
-.more-trips-msg {
+.drivemego-dt-more-trips-msg {
   text-align: center;
   padding: 8px;
   font-size: 11px;
@@ -358,37 +358,37 @@
   cursor: pointer;
 }
 
-.more-trips-msg:hover {
+.drivemego-dt-more-trips-msg:hover {
   text-decoration: underline;
 }
 
 /* Responsive */
 @media (max-width: 480px) {
-  .daily-trips-toggle {
+  .drivemego-dt-daily-trips-toggle {
     padding: 10px 16px;
   }
 
-  .trips-inner-content {
+  .drivemego-dt-trips-inner-content {
     padding: 10px 16px 14px;
   }
 
-  .compact-trip-item {
+  .drivemego-dt-compact-trip-item {
     padding: 8px 10px;
     gap: 8px;
   }
 
-  .route-mini .from,
-  .route-mini .to {
+  .drivemego-dt-route-mini .drivemego-dt-from,
+  .drivemego-dt-route-mini .drivemego-dt-to {
     max-width: 60px;
   }
 
-  .filter-pills {
+  .drivemego-dt-filter-pills {
     overflow-x: auto;
     flex-wrap: nowrap;
     padding-bottom: 4px;
   }
 
-  .filter-pill {
+  .drivemego-dt-filter-pill {
     flex-shrink: 0;
   }
 }

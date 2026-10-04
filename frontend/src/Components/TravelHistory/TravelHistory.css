@@ -1,11 +1,11 @@
-.travel-history-container {
+.dmg-travel-history-container {
   background: white;
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.travel-history-header {
+.dmg-travel-history-header {
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -14,19 +14,19 @@
   gap: 16px;
 }
 
-.travel-history-header h3 {
+.dmg-travel-history-header h3 {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
   color: var(--dmg-navy);
 }
 
-.filters {
+.dmg-filters {
   display: flex;
   gap: 12px;
 }
 
-.filters select {
+.dmg-filters select {
   padding: 8px 12px;
   border: 1px solid var(--dmg-line);
   border-radius: 6px;
@@ -34,7 +34,7 @@
   background: white;
 }
 
-.error-message {
+.dmg-error-message {
   background-color: #fef2f2;
   border: 1px solid #fecaca;
   color: #dc2626;
@@ -44,7 +44,7 @@
   font-size: 14px;
 }
 
-.travel-history-loading {
+.dmg-travel-history-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -52,7 +52,7 @@
   padding: 40px;
 }
 
-.spinner {
+.dmg-spinner {
   width: 32px;
   height: 32px;
   border: 3px solid var(--dmg-bg);
@@ -67,19 +67,19 @@
   100% { transform: rotate(360deg); }
 }
 
-.no-history {
+.dmg-no-history {
   text-align: center;
   padding: 40px;
   color: var(--dmg-muted);
 }
 
-.travel-history-list {
+.dmg-travel-history-list {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.travel-history-item {
+.dmg-travel-history-item {
   border: 1px solid var(--dmg-line);
   border-radius: 8px;
   padding: 16px;
@@ -90,31 +90,31 @@
   transition: all 0.2s;
 }
 
-.travel-history-item:hover {
+.dmg-travel-history-item:hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.trip-date {
+.dmg-trip-date {
   text-align: center;
 }
 
-.trip-date .date {
+.dmg-trip-date .dmg-date {
   font-weight: 600;
   color: var(--dmg-navy);
   font-size: 14px;
   margin-bottom: 4px;
 }
 
-.trip-date .time {
+.dmg-trip-date .dmg-time {
   color: var(--dmg-muted);
   font-size: 12px;
 }
 
-.trip-route {
+.dmg-trip-route {
   flex: 1;
 }
 
-.route-info {
+.dmg-route-info {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -122,31 +122,31 @@
   font-weight: 500;
 }
 
-.pickup {
+.dmg-pickup {
   color: #059669;
 }
 
-.dropoff {
+.dmg-dropoff {
   color: #dc2626;
 }
 
-.arrow {
+.dmg-arrow {
   color: var(--dmg-muted);
   font-size: 16px;
 }
 
-.trip-details {
+.dmg-trip-details {
   display: flex;
   gap: 16px;
   font-size: 12px;
   color: var(--dmg-muted);
 }
 
-.trip-status {
+.dmg-trip-status {
   text-align: center;
 }
 
-.status {
+.dmg-status {
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 12px;
@@ -154,34 +154,34 @@
   text-transform: uppercase;
 }
 
-.status.completed {
+.dmg-status.completed {
   background-color: #f0fdf4;
   color: #16a34a;
 }
 
-.status.cancelled {
+.dmg-status.dmg-cancelled {
   background-color: #fef2f2;
   color: #dc2626;
 }
 
-.status.no_show {
+.dmg-status.dmg-no_show {
   background-color: #fef3c7;
   color: #d97706;
 }
 
-.rating {
+.dmg-rating {
   margin-top: 4px;
   color: #fbbf24;
   font-size: 14px;
 }
 
-.trip-actions {
+.dmg-trip-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.rate-btn {
+.dmg-rate-btn {
   background-color: var(--dmg-teal);
   color: white;
   border: none;
@@ -192,11 +192,11 @@
   transition: all 0.2s;
 }
 
-.rate-btn:hover {
+.dmg-rate-btn:hover {
   background-color: var(--dmg-teal-600);
 }
 
-.no-show-badge {
+.dmg-no-show-badge {
   background-color: #fbbf24;
   color: #92400e;
   border: none;
@@ -207,7 +207,7 @@
   cursor: default;
 }
 
-.rating-overlay {
+.dmg-rating-overlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -220,7 +220,7 @@
   z-index: 1000;
 }
 
-.rating-modal {
+.dmg-rating-modal {
   background: white;
   border-radius: 12px;
   width: 90%;
@@ -230,7 +230,7 @@
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
 }
 
-.rating-header {
+.dmg-rating-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -238,14 +238,14 @@
   border-bottom: 1px solid var(--dmg-line);
 }
 
-.rating-header h3 {
+.dmg-rating-header h3 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
   color: var(--dmg-navy);
 }
 
-.close-btn {
+.dmg-close-btn {
   background: none;
   border: none;
   font-size: 24px;
@@ -256,33 +256,33 @@
   transition: all 0.2s;
 }
 
-.close-btn:hover {
+.dmg-close-btn:hover {
   background-color: var(--dmg-bg);
   color: var(--dmg-navy);
 }
 
-.rating-form {
+.dmg-rating-form {
   padding: 20px;
 }
 
-.trip-summary {
+.dmg-trip-summary {
   background-color: var(--dmg-bg);
   padding: 12px;
   border-radius: 6px;
   margin-bottom: 20px;
 }
 
-.trip-summary p {
+.dmg-trip-summary p {
   margin: 4px 0;
   font-size: 14px;
   color: var(--dmg-ink);
 }
 
-.form-group {
+.dmg-form-group {
   margin-bottom: 20px;
 }
 
-.form-group label {
+.dmg-form-group label {
   display: block;
   margin-bottom: 8px;
   font-weight: 500;
@@ -290,12 +290,12 @@
   font-size: 14px;
 }
 
-.star-rating {
+.dmg-star-rating {
   display: flex;
   gap: 4px;
 }
 
-.star-rating .star {
+.dmg-star-rating .dmg-star {
   background: none;
   border: none;
   font-size: 24px;
@@ -305,12 +305,12 @@
   padding: 0;
 }
 
-.star-rating .star:hover,
-.star-rating .star.active {
+.dmg-star-rating .dmg-star:hover,
+.dmg-star-rating .dmg-star.dmg-active {
   color: #fbbf24;
 }
 
-.form-group textarea {
+.dmg-form-group textarea {
   width: 100%;
   padding: 12px 16px;
   border: 1px solid var(--dmg-line);
@@ -322,21 +322,21 @@
   min-height: 100px;
 }
 
-.form-group textarea:focus {
+.dmg-form-group textarea:focus {
   outline: none;
   border-color: var(--dmg-teal);
   box-shadow: 0 0 0 3px rgba(18, 176, 196, 0.1);
 }
 
-.form-actions {
+.dmg-form-actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
   margin-top: 24px;
 }
 
-.cancel-btn,
-.submit-btn {
+.dmg-cancel-btn,
+.dmg-submit-btn {
   padding: 12px 24px;
   border-radius: 6px;
   font-weight: 500;
@@ -346,43 +346,43 @@
   border: none;
 }
 
-.cancel-btn {
+.dmg-cancel-btn {
   background-color: var(--dmg-bg);
   color: var(--dmg-ink);
 }
 
-.cancel-btn:hover {
+.dmg-cancel-btn:hover {
   background-color: var(--dmg-line);
 }
 
-.submit-btn {
+.dmg-submit-btn {
   background-color: var(--dmg-teal);
   color: white;
 }
 
-.submit-btn:hover {
+.dmg-submit-btn:hover {
   background-color: var(--dmg-teal-600);
 }
 
 @media (max-width: 768px) {
-  .travel-history-item {
+  .dmg-travel-history-item {
     grid-template-columns: 1fr;
     gap: 12px;
   }
   
-  .trip-date {
+  .dmg-trip-date {
     text-align: left;
     border-bottom: 1px solid var(--dmg-line);
     padding-bottom: 8px;
     margin-bottom: 8px;
   }
   
-  .trip-actions {
+  .dmg-trip-actions {
     flex-direction: row;
     justify-content: flex-start;
   }
   
-  .rating-modal {
+  .dmg-rating-modal {
     width: 95%;
     margin: 20px;
   }

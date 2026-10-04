@@ -116,15 +116,15 @@ const TravelHistory = ({ userId: _userId }) => {
 
   if (loading) {
     return (
-      <div className="travel-history-loading">
-        <div className="spinner"></div>
+      <div className="dmg-travel-history-loading">
+        <div className="dmg-spinner"></div>
         <p>Loading travel history...</p>
       </div>
     );
   }
 
   return (
-    <div className="travel-history-container">
+    <div className="dmg-travel-history-container">
       <header className="dmg-banner">
         <div className="dmg-banner-main">
           <span className="dmg-banner-icon">
@@ -140,8 +140,8 @@ const TravelHistory = ({ userId: _userId }) => {
         </div>
       </header>
 
-      <div className="travel-history-header">
-        <div className="filters">
+      <div className="dmg-travel-history-header">
+        <div className="dmg-filters">
           <select
             value={filter.period}
             onChange={(e) =>
@@ -168,58 +168,58 @@ const TravelHistory = ({ userId: _userId }) => {
         </div>
       </div>
 
-      {error && <div className="error-message">{error}</div>}
+      {error && <div className="dmg-error-message">{error}</div>}
 
-      <div className="travel-history-list">
+      <div className="dmg-travel-history-list">
         {travelHistory.length === 0 ? (
-          <div className="no-history">
+          <div className="dmg-no-history">
             <p>No travel history found for the selected period.</p>
           </div>
         ) : (
           travelHistory.map((trip, index) => (
-            <div key={trip._id} className="travel-history-item">
-              <div className="trip-date">
-                <div className="date">{formatDate(trip.tripDate)}</div>
-                <div className="time">
+            <div key={trip._id} className="dmg-travel-history-item">
+              <div className="dmg-trip-date">
+                <div className="dmg-date">{formatDate(trip.tripDate)}</div>
+                <div className="dmg-time">
                   {formatTime(trip.actualStartTime || trip.scheduledStartTime)}
                 </div>
               </div>
 
-              <div className="trip-route">
-                <div className="route-info">
-                  <span className="pickup">{trip.pickupLocation}</span>
-                  <span className="arrow">→</span>
-                  <span className="dropoff">{trip.dropoffLocation}</span>
+              <div className="dmg-trip-route">
+                <div className="dmg-route-info">
+                  <span className="dmg-pickup">{trip.pickupLocation}</span>
+                  <span className="dmg-arrow">→</span>
+                  <span className="dmg-dropoff">{trip.dropoffLocation}</span>
                 </div>
-                <div className="trip-details">
-                  <span className="vehicle">{trip.vehicleType}</span>
-                  <span className="driver">Driver: {trip.driverName}</span>
+                <div className="dmg-trip-details">
+                  <span className="dmg-vehicle">{trip.vehicleType}</span>
+                  <span className="dmg-driver">Driver: {trip.driverName}</span>
                 </div>
               </div>
 
-              <div className="trip-status">
-                <span className={`status ${trip.status.toLowerCase()}`}>
+              <div className="dmg-trip-status">
+                <span className={`dmg-status ${trip.status.toLowerCase()}`}>
                   {trip.status.replace(/_/g, " ")}
                 </span>
                 {trip.rating && (
-                  <div className="rating">
+                  <div className="dmg-rating">
                     {"★".repeat(Math.floor(trip.rating))}
                     {"☆".repeat(5 - Math.floor(trip.rating))}
                   </div>
                 )}
               </div>
 
-              <div className="trip-actions">
+              <div className="dmg-trip-actions">
                 {trip.status === "COMPLETED" && !trip.rating && (
                   <button
-                    className="rate-btn"
+                    className="dmg-rate-btn"
                     onClick={() => handleRateTrip(trip)}
                   >
                     Rate Trip
                   </button>
                 )}
                 {trip.noShowId && (
-                  <button className="no-show-badge">No Show</button>
+                  <button className="dmg-no-show-badge">No Show</button>
                 )}
               </div>
             </div>
@@ -228,20 +228,20 @@ const TravelHistory = ({ userId: _userId }) => {
       </div>
 
       {showRatingModal && (
-        <div className="rating-overlay">
-          <div className="rating-modal">
-            <div className="rating-header">
+        <div className="dmg-rating-overlay">
+          <div className="dmg-rating-modal">
+            <div className="dmg-rating-header">
               <h3>Rate Your Trip</h3>
               <button
-                className="close-btn"
+                className="dmg-close-btn"
                 onClick={() => setShowRatingModal(false)}
               >
                 ×
               </button>
             </div>
 
-            <form onSubmit={handleRatingSubmit} className="rating-form">
-              <div className="trip-summary">
+            <form onSubmit={handleRatingSubmit} className="dmg-rating-form">
+              <div className="dmg-trip-summary">
                 <p>
                   <strong>Date:</strong> {formatDate(selectedTrip?.tripDate)}
                 </p>
@@ -251,14 +251,14 @@ const TravelHistory = ({ userId: _userId }) => {
                 </p>
               </div>
 
-              <div className="form-group">
+              <div className="dmg-form-group">
                 <label>Rating</label>
-                <div className="star-rating">
+                <div className="dmg-star-rating">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       key={star}
                       type="button"
-                      className={`star ${star <= ratingData.rating ? "active" : ""}`}
+                      className={`dmg-star ${star <= ratingData.rating ? "dmg-active" : ""}`}
                       onClick={() =>
                         setRatingData((prev) => ({ ...prev, rating: star }))
                       }
@@ -269,7 +269,7 @@ const TravelHistory = ({ userId: _userId }) => {
                 </div>
               </div>
 
-              <div className="form-group">
+              <div className="dmg-form-group">
                 <label>Feedback</label>
                 <textarea
                   value={ratingData.feedback}
@@ -284,15 +284,15 @@ const TravelHistory = ({ userId: _userId }) => {
                 />
               </div>
 
-              <div className="form-actions">
+              <div className="dmg-form-actions">
                 <button
                   type="button"
-                  className="cancel-btn"
+                  className="dmg-cancel-btn"
                   onClick={() => setShowRatingModal(false)}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="submit-btn">
+                <button type="submit" className="dmg-submit-btn">
                   Submit Rating
                 </button>
               </div>

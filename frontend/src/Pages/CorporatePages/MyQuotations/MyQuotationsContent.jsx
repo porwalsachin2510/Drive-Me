@@ -150,7 +150,10 @@ const MyQuotationsContent = () => {
         <div className="drivemego-corporate-quotations-error">
           <h3>Error Loading Quotations</h3>
           <p>{error}</p>
-          <button onClick={() => fetchQuotations(false)} className="retry-btn">
+          <button
+            onClick={() => fetchQuotations(false)}
+            className="drivemego-corporate-retry-btn"
+          >
             Retry
           </button>
         </div>

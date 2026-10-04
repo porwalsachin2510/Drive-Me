@@ -189,10 +189,13 @@ const DailyTripsInBooking = ({
   }
 
   return (
-    <div className="daily-trips-wrapper">
+    <div className="drivemego-dt-daily-trips-wrapper">
       {/* Collapsible Toggle Header */}
-      <div className="daily-trips-toggle" onClick={handleToggleExpand}>
-        <div className="toggle-left">
+      <div
+        className="drivemego-dt-daily-trips-toggle"
+        onClick={handleToggleExpand}
+      >
+        <div className="drivemego-dt-toggle-left">
           <svg
             width="16"
             height="16"
@@ -206,18 +209,24 @@ const DailyTripsInBooking = ({
             <line x1="8" y1="2" x2="8" y2="6" />
             <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
-          <span className="toggle-text">Daily Trips</span>
+          <span className="drivemego-dt-toggle-text">Daily Trips</span>
           {inProgressTrips.length > 0 && (
-            <span className="badge-live">{inProgressTrips.length} Active</span>
+            <span className="drivemego-dt-badge-live">
+              {inProgressTrips.length} Active
+            </span>
           )}
           {todayTrips.length > 0 && !inProgressTrips.length && (
-            <span className="badge-today">{todayTrips.length} Today</span>
+            <span className="drivemego-dt-badge-today">
+              {todayTrips.length} Today
+            </span>
           )}
         </div>
-        <div className="toggle-right">
-          <span className="trips-count">{dailyTrips.length} trips</span>
+        <div className="drivemego-dt-toggle-right">
+          <span className="drivemego-dt-trips-count">
+            {dailyTrips.length} trips
+          </span>
           <svg
-            className={`chevron-icon ${isExpanded ? "expanded" : ""}`}
+            className={`chevron-icon ${isExpanded ? "drivemego-dt-expanded" : ""}`}
             width="16"
             height="16"
             viewBox="0 0 24 24"
@@ -231,30 +240,32 @@ const DailyTripsInBooking = ({
       </div>
 
       {/* Expandable Content */}
-      <div className={`daily-trips-content ${isExpanded ? "expanded" : ""}`}>
-        <div className="trips-inner-content">
+      <div
+        className={`drivemego-dt-daily-trips-content ${isExpanded ? "drivemego-dt-expanded" : ""}`}
+      >
+        <div className="drivemego-dt-trips-inner-content">
           {/* Filter Pills */}
-          <div className="filter-pills">
+          <div className="drivemego-dt-filter-pills">
             <button
-              className={`filter-pill ${filter === "today" ? "active" : ""}`}
+              className={`drivemego-dt-filter-pill ${filter === "today" ? "drivemego-dt-active" : ""}`}
               onClick={() => setFilter("today")}
             >
               Today ({todayTrips.length})
             </button>
             <button
-              className={`filter-pill ${filter === "upcoming" ? "active" : ""}`}
+              className={`drivemego-dt-filter-pill ${filter === "upcoming" ? "drivemego-dt-active" : ""}`}
               onClick={() => setFilter("upcoming")}
             >
               Upcoming ({upcomingTrips.length})
             </button>
             <button
-              className={`filter-pill ${filter === "all" ? "active" : ""}`}
+              className={`drivemego-dt-filter-pill ${filter === "all" ? "drivemego-dt-active" : ""}`}
               onClick={() => setFilter("all")}
             >
               All ({dailyTrips.length})
             </button>
             <button
-              className="refresh-btn"
+              className="drivemego-dt-refresh-btn"
               onClick={(e) => {
                 e.stopPropagation();
                 fetchDailyTrips();
@@ -277,7 +288,7 @@ const DailyTripsInBooking = ({
 
           {/* Compact Trip List */}
           {filteredTrips.length === 0 ? (
-            <div className="no-trips-msg">
+            <div className="drivemego-dt-no-trips-msg">
               No{" "}
               {filter === "today"
                 ? "trips today"
@@ -286,7 +297,7 @@ const DailyTripsInBooking = ({
                   : "trips"}
             </div>
           ) : (
-            <div className="compact-trips-list">
+            <div className="drivemego-dt-compact-trips-list">
               {filteredTrips.slice(0, 5).map((trip) => {
                 const tripDate = new Date(trip.tripDate);
                 const isToday = tripDate >= todayStart && tripDate < todayEnd;
@@ -297,19 +308,21 @@ const DailyTripsInBooking = ({
                 return (
                   <div
                     key={trip._id}
-                    className={`compact-trip-item ${isToday ? "today" : ""}`}
+                    className={`drivemego-dt-compact-trip-item ${isToday ? "drivemego-dt-today" : ""}`}
                   >
-                    <div className="trip-date-mini">
-                      <span className="date-num">{tripDate.getDate()}</span>
-                      <span className="date-month">
+                    <div className="drivemego-dt-trip-date-mini">
+                      <span className="drivemego-dt-date-num">
+                        {tripDate.getDate()}
+                      </span>
+                      <span className="drivemego-dt-date-month">
                         {tripDate.toLocaleDateString("en-US", {
                           month: "short",
                         })}
                       </span>
                     </div>
-                    <div className="trip-info-mini">
-                      <div className="route-mini">
-                        <span className="from">
+                    <div className="drivemego-dt-trip-info-mini">
+                      <div className="drivemego-dt-route-mini">
+                        <span className="drivemego-dt-from">
                           {trip.fromLocation || booking.pickupLocation}
                         </span>
                         <svg
@@ -322,24 +335,26 @@ const DailyTripsInBooking = ({
                         >
                           <path d="M5 12h14M12 5l7 7-7 7" />
                         </svg>
-                        <span className="to">
+                        <span className="drivemego-dt-to">
                           {trip.toLocation || booking.dropoffLocation}
                         </span>
                       </div>
-                      <div className="trip-time-mini">
+                      <div className="drivemego-dt-trip-time-mini">
                         {trip.startTime || trip.pickupTime || "--:--"} •{" "}
                         {trip.tripType || "One Way"}
                       </div>
                     </div>
-                    <div className="trip-status-mini">
-                      <span className={`status-dot ${statusClass}`}>
+                    <div className="drivemego-dt-trip-status-mini">
+                      <span
+                        className={`drivemego-dt-status-dot ${statusClass}`}
+                      >
                         {getStatusLabel(tripStatus)}
                       </span>
                       {isDriverRole && isToday && (
-                        <div className="mini-actions">
+                        <div className="drivemego-dt-ini-actions">
                           {tripStatus === "Scheduled" && (
                             <button
-                              className="mini-start-btn"
+                              className="drivemego-dt-mini-start-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleStartTrip(trip._id);
@@ -351,7 +366,7 @@ const DailyTripsInBooking = ({
                           )}
                           {tripStatus === "In Progress" && (
                             <button
-                              className="mini-complete-btn"
+                              className="drivemego-dt-mini-complete-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleCompleteTrip(trip._id);
@@ -368,7 +383,7 @@ const DailyTripsInBooking = ({
                 );
               })}
               {filteredTrips.length > 5 && (
-                <div className="more-trips-msg">
+                <div className="drivemego-dt-more-trips-msg">
                   +{filteredTrips.length - 5} more trips
                 </div>
               )}
